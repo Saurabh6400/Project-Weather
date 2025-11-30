@@ -1,14 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const apiKey = 'YOUR_API_KEY'; // Replace with your actual OpenWeatherMap API key
-    if (apiKey === 'YOUR_API_KEY') {
-        showError("Please replace 'YOUR_API_KEY' with your actual OpenWeatherMap API key in script.js", 'alert-special');
-        return;
-    }
     const cityInput = document.getElementById('city-input');
     const searchButton = document.getElementById('search-button');
     const currentCityEl = document.getElementById('current-city');
     const reminderCard = document.getElementById('reminder');
-    const autocompleteResults = document.getElementById('autocomplete-results');
     
     // UI elements for current weather
     const currentWeatherIcon = document.querySelector('.current-weather .icon i');
@@ -20,84 +14,317 @@ document.addEventListener('DOMContentLoaded', () => {
     // UI elements for forecast
     const forecastCardsContainer = document.querySelector('.forecast-cards');
 
-    let suggestionSelected = false;
-
-    const fetchWeatherData = async (city) => {
-        const currentWeatherUrl = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
-        const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${apiKey}&units=metric`;
-
-        try {
-            const [currentWeatherResponse, forecastResponse] = await Promise.all([
-                fetch(currentWeatherUrl),
-                fetch(forecastUrl)
-            ]);
-
-            if (!currentWeatherResponse.ok) {
-                if (currentWeatherResponse.status === 404) {
-                    showError(`City not found: ${city}. Please try again.`, 'alert-special');
-                } else if (currentWeatherResponse.status === 401) {
-                    showError('Invalid API key. Please check your OpenWeatherMap API key in script.js.', 'alert-high');
-                } else {
-                    showError(`HTTP error! status: ${currentWeatherResponse.status}`, 'alert-high');
-                }
-                return;
-            }
-
-            if (!forecastResponse.ok) {
-                showError(`HTTP error! status: ${forecastResponse.status}`, 'alert-high');
-                return;
-            }
-
-            const currentWeatherData = await currentWeatherResponse.json();
-            const forecastData = await forecastResponse.json();
-
-            updateUI({ current: currentWeatherData, forecast: forecastData });
-            localStorage.setItem('weatherAppLastCity', city);
-        } catch (error) {
-            console.error("Fetch error:", error);
-            if (error instanceof TypeError && error.message === 'Failed to fetch') {
-                showError('Network error. Please check your internet connection or the API server status.', 'alert-high');
-            } else {
-                showError('An unexpected error occurred. Please try again later.', 'alert-high');
-            }
+    // Dummy weather data for different cities
+    const weatherData = {
+        "pokhara": {
+            current: {
+                name: "Pokhara",
+                main: { temp: 22, humidity: 60 },
+                weather: [{ description: "Partly Cloudy", id: 802 }],
+                wind: { speed: 15 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 18, temp_min: 10 }, weather: [{ description: "Cloudy", id: 803 }] },
+                { dt: 1637568000, main: { temp_max: 20, temp_min: 12 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637654400, main: { temp_max: 15, temp_min: 8 }, weather: [{ description: "Rainy", id: 500 }] },
+                { dt: 1637740800, main: { temp_max: 17, temp_min: 9 }, weather: [{ description: "Windy", id: 761 }] },
+                { dt: 1637827200, main: { temp_max: 5, temp_min: -2 }, weather: [{ description: "Snowy", id: 601 }] }
+            ]
+        },
+        "london": {
+            current: {
+                name: "London",
+                main: { temp: 10, humidity: 80 },
+                weather: [{ description: "Cloudy", id: 804 }],
+                wind: { speed: 20 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 12, temp_min: 8 }, weather: [{ description: "Cloudy", id: 803 }] },
+                { dt: 1637568000, main: { temp_max: 14, temp_min: 9 }, weather: [{ description: "Light Rain", id: 500 }] },
+                { dt: 1637654400, main: { temp_max: 11, temp_min: 7 }, weather: [{ description: "Cloudy", id: 804 }] },
+                { dt: 1637740800, main: { temp_max: 13, temp_min: 8 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637827200, main: { temp_max: 10, temp_min: 6 }, weather: [{ description: "Windy", id: 761 }] }
+            ]
+        },
+        "new york": {
+            current: {
+                name: "New York",
+                main: { temp: 15, humidity: 70 },
+                weather: [{ description: "Sunny", id: 800 }],
+                wind: { speed: 10 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 18, temp_min: 10 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637568000, main: { temp_max: 20, temp_min: 12 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637654400, main: { temp_max: 16, temp_min: 9 }, weather: [{ description: "Cloudy", id: 803 }] },
+                { dt: 1637740800, main: { temp_max: 19, temp_min: 11 }, weather: [{ description: "Light Rain", id: 500 }] },
+                { dt: 1637827200, main: { temp_max: 14, temp_min: 7 }, weather: [{ description: "Windy", id: 761 }] }
+            ]
+        },
+        "kathmandu": {
+            current: {
+                name: "Kathmandu",
+                main: { temp: 18, humidity: 65 },
+                weather: [{ description: "Haze", id: 721 }],
+                wind: { speed: 5 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 20, temp_min: 12 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637568000, main: { temp_max: 22, temp_min: 14 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637654400, main: { temp_max: 19, temp_min: 11 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637740800, main: { temp_max: 21, temp_min: 13 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637827200, main: { temp_max: 17, temp_min: 9 }, weather: [{ description: "Light Rain", id: 500 }] }
+            ]
+        },
+        "lalitpur": {
+            current: {
+                name: "Lalitpur",
+                main: { temp: 19, humidity: 63 },
+                weather: [{ description: "Sunny", id: 800 }],
+                wind: { speed: 6 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 21, temp_min: 13 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637568000, main: { temp_max: 23, temp_min: 15 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637654400, main: { temp_max: 20, temp_min: 12 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637740800, main: { temp_max: 22, temp_min: 14 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637827200, main: { temp_max: 18, temp_min: 10 }, weather: [{ description: "Cloudy", id: 803 }] }
+            ]
+        },
+        "bharatpur": {
+            current: {
+                name: "Bharatpur",
+                main: { temp: 25, humidity: 75 },
+                weather: [{ description: "Partly Cloudy", id: 802 }],
+                wind: { speed: 8 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 28, temp_min: 20 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637568000, main: { temp_max: 30, temp_min: 22 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637654400, main: { temp_max: 27, temp_min: 19 }, weather: [{ description: "Cloudy", id: 803 }] },
+                { dt: 1637740800, main: { temp_max: 29, temp_min: 21 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637827200, main: { temp_max: 26, temp_min: 18 }, weather: [{ description: "Light Rain", id: 500 }] }
+            ]
+        },
+        "birgunj": {
+            current: {
+                name: "Birgunj",
+                main: { temp: 28, humidity: 80 },
+                weather: [{ description: "Haze", id: 721 }],
+                wind: { speed: 7 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 30, temp_min: 22 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637568000, main: { temp_max: 32, temp_min: 24 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637654400, main: { temp_max: 29, temp_min: 21 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637740800, main: { temp_max: 31, temp_min: 23 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637827200, main: { temp_max: 28, temp_min: 20 }, weather: [{ description: "Light Rain", id: 500 }] }
+            ]
+        },
+        "biratnagar": {
+            current: {
+                name: "Biratnagar",
+                main: { temp: 26, humidity: 78 },
+                weather: [{ description: "Sunny", id: 800 }],
+                wind: { speed: 9 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 29, temp_min: 21 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637568000, main: { temp_max: 31, temp_min: 23 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637654400, main: { temp_max: 28, temp_min: 20 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637740800, main: { temp_max: 30, temp_min: 22 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637827200, main: { temp_max: 27, temp_min: 19 }, weather: [{ description: "Cloudy", id: 803 }] }
+            ]
+        },
+        "hetauda": {
+            current: {
+                name: "Hetauda",
+                main: { temp: 24, humidity: 70 },
+                weather: [{ description: "Sunny", id: 800 }],
+                wind: { speed: 6 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 26, temp_min: 18 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637568000, main: { temp_max: 28, temp_min: 20 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637654400, main: { temp_max: 25, temp_min: 17 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637740800, main: { temp_max: 27, temp_min: 19 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637827200, main: { temp_max: 24, temp_min: 16 }, weather: [{ description: "Cloudy", id: 803 }] }
+            ]
+        },
+        "dharan": {
+            current: {
+                name: "Dharan",
+                main: { temp: 23, humidity: 68 },
+                weather: [{ description: "Partly Cloudy", id: 802 }],
+                wind: { speed: 5 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 25, temp_min: 17 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637568000, main: { temp_max: 27, temp_min: 19 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637654400, main: { temp_max: 24, temp_min: 16 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637740800, main: { temp_max: 26, temp_min: 18 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637827200, main: { temp_max: 23, temp_min: 15 }, weather: [{ description: "Light Rain", id: 500 }] }
+            ]
+        },
+        "bhimdatta": {
+            current: {
+                name: "Bhimdatta",
+                main: { temp: 27, humidity: 72 },
+                weather: [{ description: "Sunny", id: 800 }],
+                wind: { speed: 8 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 29, temp_min: 21 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637568000, main: { temp_max: 31, temp_min: 23 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637654400, main: { temp_max: 28, temp_min: 20 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637740800, main: { temp_max: 30, temp_min: 22 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637827200, main: { temp_max: 27, temp_min: 19 }, weather: [{ description: "Cloudy", id: 803 }] }
+            ]
+        },
+        "itahari": {
+            current: {
+                name: "Itahari",
+                main: { temp: 25, humidity: 75 },
+                weather: [{ description: "Partly Cloudy", id: 802 }],
+                wind: { speed: 7 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 28, temp_min: 20 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637568000, main: { temp_max: 30, temp_min: 22 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637654400, main: { temp_max: 27, temp_min: 19 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637740800, main: { temp_max: 29, temp_min: 21 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637827200, main: { temp_max: 26, temp_min: 18 }, weather: [{ description: "Light Rain", id: 500 }] }
+            ]
+        },
+        "kalaiya": {
+            current: {
+                name: "Kalaiya",
+                main: { temp: 28, humidity: 80 },
+                weather: [{ description: "Haze", id: 721 }],
+                wind: { speed: 7 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 30, temp_min: 22 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637568000, main: { temp_max: 32, temp_min: 24 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637654400, main: { temp_max: 29, temp_min: 21 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637740800, main: { temp_max: 31, temp_min: 23 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637827200, main: { temp_max: 28, temp_min: 20 }, weather: [{ description: "Light Rain", id: 500 }] }
+            ]
+        },
+        "janakpur": {
+            current: {
+                name: "Janakpur",
+                main: { temp: 27, humidity: 78 },
+                weather: [{ description: "Sunny", id: 800 }],
+                wind: { speed: 6 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 29, temp_min: 21 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637568000, main: { temp_max: 31, temp_min: 23 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637654400, main: { temp_max: 28, temp_min: 20 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637740800, main: { temp_max: 30, temp_min: 22 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637827200, main: { temp_max: 27, temp_min: 19 }, weather: [{ description: "Cloudy", id: 803 }] }
+            ]
+        },
+        "nepalgunj": {
+            current: {
+                name: "Nepalgunj",
+                main: { temp: 29, humidity: 75 },
+                weather: [{ description: "Sunny", id: 800 }],
+                wind: { speed: 9 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 31, temp_min: 23 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637568000, main: { temp_max: 33, temp_min: 25 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637654400, main: { temp_max: 30, temp_min: 22 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637740800, main: { temp_max: 32, temp_min: 24 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637827200, main: { temp_max: 29, temp_min: 21 }, weather: [{ description: "Cloudy", id: 803 }] }
+            ]
+        },
+        "ghorahi": {
+            current: {
+                name: "Ghorahi",
+                main: { temp: 26, humidity: 70 },
+                weather: [{ description: "Partly Cloudy", id: 802 }],
+                wind: { speed: 7 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 28, temp_min: 20 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637568000, main: { temp_max: 30, temp_min: 22 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637654400, main: { temp_max: 27, temp_min: 19 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637740800, main: { temp_max: 29, temp_min: 21 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637827200, main: { temp_max: 26, temp_min: 18 }, weather: [{ description: "Light Rain", id: 500 }] }
+            ]
+        },
+        "tulsipur": {
+            current: {
+                name: "Tulsipur",
+                main: { temp: 25, humidity: 72 },
+                weather: [{ description: "Sunny", id: 800 }],
+                wind: { speed: 6 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 27, temp_min: 19 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637568000, main: { temp_max: 29, temp_min: 21 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637654400, main: { temp_max: 26, temp_min: 18 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637740800, main: { temp_max: 28, temp_min: 20 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637827200, main: { temp_max: 25, temp_min: 17 }, weather: [{ description: "Cloudy", id: 803 }] }
+            ]
+        },
+        "butwal": {
+            current: {
+                name: "Butwal",
+                main: { temp: 26, humidity: 74 },
+                weather: [{ description: "Partly Cloudy", id: 802 }],
+                wind: { speed: 8 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 28, temp_min: 20 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637568000, main: { temp_max: 30, temp_min: 22 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637654400, main: { temp_max: 27, temp_min: 19 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637740800, main: { temp_max: 29, temp_min: 21 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637827200, main: { temp_max: 26, temp_min: 18 }, weather: [{ description: "Light Rain", id: 500 }] }
+            ]
+        },
+        "dhangadhi": {
+            current: {
+                name: "Dhangadhi",
+                main: { temp: 28, humidity: 76 },
+                weather: [{ description: "Sunny", id: 800 }],
+                wind: { speed: 9 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 30, temp_min: 22 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637568000, main: { temp_max: 32, temp_min: 24 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637654400, main: { temp_max: 29, temp_min: 21 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637740800, main: { temp_max: 31, temp_min: 23 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637827200, main: { temp_max: 28, temp_min: 20 }, weather: [{ description: "Cloudy", id: 803 }] }
+            ]
+        },
+        "chitwan": {
+            current: {
+                name: "Chitwan",
+                main: { temp: 25, humidity: 75 },
+                weather: [{ description: "Partly Cloudy", id: 802 }],
+                wind: { speed: 8 }
+            },
+            forecast: [
+                { dt: 1637481600, main: { temp_max: 28, temp_min: 20 }, weather: [{ description: "Partly Cloudy", id: 802 }] },
+                { dt: 1637568000, main: { temp_max: 30, temp_min: 22 }, weather: [{ description: "Sunny", id: 800 }] },
+                { dt: 1637654400, main: { temp_max: 27, temp_min: 19 }, weather: [{ description: "Cloudy", id: 803 }] },
+                { dt: 1637740800, main: { temp_max: 29, temp_min: 21 }, weather: [{ description: "Haze", id: 721 }] },
+                { dt: 1637827200, main: { temp_max: 26, temp_min: 18 }, weather: [{ description: "Light Rain", id: 500 }] }
+            ]
         }
     };
 
-    const fetchCitySuggestions = async (query) => {
-        if (query.length < 3) {
-            autocompleteResults.innerHTML = '';
-            return;
+    const searchWeather = (city) => {
+        const cityData = weatherData[city.toLowerCase()];
+        if (cityData) {
+            updateUI(cityData);
+        } else {
+            showError(`Weather data for ${city} not found. Please try another city.`, 'alert-special');
         }
-        const url = `https://api.openweathermap.org/geo/1.0/direct?q=${query}&limit=5&appid=${apiKey}`;
-        try {
-            const response = await fetch(url);
-            if (!response.ok) {
-                return;
-            }
-            const data = await response.json();
-            displaySuggestions(data);
-        } catch (error) {
-            console.error('Fetch city suggestions error:', error);
-        }
-    };
-
-    const displaySuggestions = (suggestions) => {
-        autocompleteResults.innerHTML = '';
-        if (suggestions.length === 0) {
-            return;
-        }
-        suggestions.forEach(suggestion => {
-            const item = document.createElement('div');
-            item.className = 'autocomplete-item';
-            item.textContent = `${suggestion.name}, ${suggestion.country}`;
-            item.addEventListener('click', () => {
-                cityInput.value = `${suggestion.name}, ${suggestion.country}`;
-                suggestionSelected = true;
-                autocompleteResults.innerHTML = '';
-                fetchWeatherData(cityInput.value);
-            });
-            autocompleteResults.appendChild(item);
-        });
     };
     
     const updateUI = (data) => {
@@ -115,8 +342,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Update forecast
         forecastCardsContainer.innerHTML = ''; // Clear old forecast cards
-        const forecastDays = forecast.list.filter(item => item.dt_txt.includes('12:00:00'));
-        forecastDays.forEach(day => {
+        forecast.forEach(day => {
             const forecastCard = document.createElement('div');
             forecastCard.className = 'forecast-card';
             forecastCard.innerHTML = `
@@ -173,20 +399,11 @@ document.addEventListener('DOMContentLoaded', () => {
     searchButton.addEventListener('click', () => {
         const city = cityInput.value.trim();
         if (city) {
-            fetchWeatherData(city);
+            searchWeather(city);
             cityInput.value = '';
-            autocompleteResults.innerHTML = '';
         } else {
             showError("Please enter a city name.", 'alert-special');
         }
-    });
-
-    cityInput.addEventListener('input', () => {
-        const query = cityInput.value.trim();
-        if (!suggestionSelected) {
-            fetchCitySuggestions(query);
-        }
-        suggestionSelected = false;
     });
 
     cityInput.addEventListener('keyup', (event) => {
@@ -195,18 +412,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    document.addEventListener('click', (event) => {
-        if (!cityInput.contains(event.target) && !autocompleteResults.contains(event.target)) {
-            autocompleteResults.innerHTML = '';
-        }
-    });
-
     // Initial Load
-    const lastSearchedCity = localStorage.getItem('weatherAppLastCity');
-    if (lastSearchedCity) {
-        fetchWeatherData(lastSearchedCity);
-    } else {
-        // Default city if no history
-        fetchWeatherData('London'); 
-    }
+    searchWeather('Pokhara');
 });
