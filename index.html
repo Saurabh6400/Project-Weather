@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Forecast</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Weather Forecast</h1>
+            <div class="search-bar">
+                <input type="text" placeholder="Enter city name..." id="city-input">
+                <button id="search-button"><i class="fas fa-search"></i> Search</button>
+            </div>
+            <div id="autocomplete-results"></div>
+        </header>
+
+        <main>
+            <section class="reminder-section">
+                <div id="reminder" class="reminder-card"></div>
+            </section>
+
+            <section class="current-weather">
+                <h2>Current Weather in <span id="current-city">Pokhara</span></h2>
+                <div class="weather-card">
+                    <div class="icon"><i class="fas fa-cloud-sun"></i></div>
+                    <div class="temperature">22°C</div>
+                    <div class="description">Partly Cloudy</div>
+                    <div class="details">
+                        <p>Humidity: 60%</p>
+                        <p>Wind Speed: 15 km/h</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="forecast">
+                <h2>5-Day Forecast</h2>
+                <div class="forecast-cards">
+                    <div class="forecast-card">
+                        <p class="date">Nov 21</p>
+                        <div class="icon"><i class="fas fa-cloud"></i></div>
+                        <p class="description">Cloudy</p>
+                        <p class="temp-range">18°C / 10°C</p>
+                    </div>
+                    <div class="forecast-card">
+                        <p class="date">Nov 22</p>
+                        <div class="icon"><i class="fas fa-sun"></i></div>
+                        <p class="description">Sunny</p>
+                        <p class="temp-range">20°C / 12°C</p>
+                    </div>
+                    <div class="forecast-card">
+                        <p class="date">Nov 23</p>
+                        <div class="icon"><i class="fas fa-cloud-showers-heavy"></i></div>
+                        <p class="description">Rainy</p>
+                        <p class="temp-range">15°C / 8°C</p>
+                    </div>
+                    <div class="forecast-card">
+                        <p class="date">Nov 24</p>
+                        <div class="icon"><i class="fas fa-wind"></i></div>
+                        <p class="description">Windy</p>
+                        <p class="temp-range">17°C / 9°C</p>
+                    </div>
+                    <div class="forecast-card">
+                        <p class="date">Nov 25</p>
+                        <div class="icon"><i class="fas fa-snowflake"></i></div>
+                        <p class="description">Snowy</p>
+                        <p class="temp-range">5°C / -2°C</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    
+    </div>
+   
+
+    <script src="script.js"></script>
+</body>
+</html>

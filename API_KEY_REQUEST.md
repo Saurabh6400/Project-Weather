@@ -1,0 +1,1 @@
+Please provide your WeatherAPI API key. You can get a free one by signing up at https://www.weatherapi.com/. Once you have the key, please paste it here.
