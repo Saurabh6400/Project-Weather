@@ -14,10 +14,20 @@
             <div class="search-bar">
                 <input type="text" placeholder="Enter city name..." id="city-input">
                 <button id="search-button"><i class="fas fa-search"></i> Search</button>
+                <button id="reminder-button"><i class="fas fa-bell"></i> Reminder</button>
             </div>
         </header>
 
         <main>
+            <section id="reminder-settings" class="reminder-settings" style="display: none;">
+                <h2>Reminder Settings</h2>
+                <form id="reminder-form">
+                    <label for="reminder-city">City:</label>
+                    <input type="text" id="reminder-city" placeholder="Enter city for reminder">
+                    <button type="submit">Save Reminder</button>
+                    <button type="button" id="delete-reminder">Delete Reminder</button>
+                </form>
+            </section>
             <section class="reminder-section">
                 <div id="reminder" class="reminder-card"></div>
             </section>

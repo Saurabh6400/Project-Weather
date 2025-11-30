@@ -1,8 +1,13 @@
 document.addEventListener('DOMContentLoaded', () => {
     const cityInput = document.getElementById('city-input');
     const searchButton = document.getElementById('search-button');
+    const reminderButton = document.getElementById('reminder-button');
     const currentCityEl = document.getElementById('current-city');
     const reminderCard = document.getElementById('reminder');
+    const reminderSettings = document.getElementById('reminder-settings');
+    const reminderForm = document.getElementById('reminder-form');
+    const reminderCityInput = document.getElementById('reminder-city');
+    const deleteReminderButton = document.getElementById('delete-reminder');
     
     // UI elements for current weather
     const currentWeatherIcon = document.querySelector('.current-weather .icon i');
@@ -395,6 +400,57 @@ document.addEventListener('DOMContentLoaded', () => {
         return isForecast ? 'fa-cloud' : 'fa-question-circle'; // Default
     };
 
+    const requestNotificationPermission = async () => {
+        if (!("Notification" in window)) {
+            alert("This browser does not support desktop notification");
+            return;
+        }
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") {
+            alert("Notification permission not granted.");
+        }
+    };
+
+    const showReminderSettings = () => {
+        reminderSettings.style.display = 'block';
+    };
+
+    const hideReminderSettings = () => {
+        reminderSettings.style.display = 'none';
+    };
+
+    const saveReminder = (city) => {
+        localStorage.setItem('reminderCity', city);
+        alert(`Reminder saved for ${city}.`);
+        hideReminderSettings();
+    };
+
+    const deleteReminder = () => {
+        localStorage.removeItem('reminderCity');
+        alert('Reminder deleted.');
+        hideReminderSettings();
+    };
+
+    const checkTime = () => {
+        const now = new Date();
+        const reminderCity = localStorage.getItem('reminderCity');
+        if (reminderCity && now.getHours() === 7 && now.getMinutes() === 0) {
+            const cityData = weatherData[reminderCity.toLowerCase()];
+            if (cityData) {
+                const { name, main, weather } = cityData.current;
+                const notification = new Notification(`Weather in ${name}`, {
+                    body: `${main.temp}°C, ${weather[0].description}`,
+                    icon: 'icon.png'
+                });
+            }
+        }
+    };
+
+    const startReminderService = () => {
+        requestNotificationPermission();
+        setInterval(checkTime, 60000); // Check every minute
+    };
+
     // Event Listeners
     searchButton.addEventListener('click', () => {
         const city = cityInput.value.trim();
@@ -412,6 +468,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    reminderButton.addEventListener('click', () => {
+        if (reminderSettings.style.display === 'none') {
+            showReminderSettings();
+        } else {
+            hideReminderSettings();
+        }
+    });
+
+    reminderForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const city = reminderCityInput.value.trim();
+        if (city) {
+            saveReminder(city);
+        }
+    });
+
+    deleteReminderButton.addEventListener('click', deleteReminder);
+
     // Initial Load
     searchWeather('Pokhara');
+    startReminderService();
 });
